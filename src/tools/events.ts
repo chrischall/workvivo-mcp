@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
+import { asString, briefDate, briefLine } from '@chrischall/mcp-utils';
 import { z } from 'zod';
 import type { WorkvivoClient } from '../client.js';
 import { event, listOf } from '../project.js';
-import { briefLine, briefResult } from '../brief.js';
+import { briefPage } from '../brief.js';
 import { briefViewArg, respond, untrustedDescription, viewArg } from '../view.js';
 import { LOOKUP, workMeta } from './hints.js';
 import { idArg, pageArg, readAnnotations } from './common.js';
@@ -27,7 +28,7 @@ export function registerEventTools(server: McpServer, client: WorkvivoClient): v
         page: pageArg,
         view: briefViewArg(
           'id, title, UTC start/end, location, RSVP state, spaces and a short description per event',
-          '"<title> — <UTC start> — <going|not going|no rsvp>"',
+          'going, not going or no rsvp, and its date is the start',
         ),
       }),
     },
@@ -37,10 +38,10 @@ export function registerEventTools(server: McpServer, client: WorkvivoClient): v
           ? await client.get(`spaces/${space_id}/events`, { page: page ?? 1 })
           : await client.get('events/listings', { page: page ?? 1 });
       if (view === 'brief') {
-        return briefResult(data, (e) => {
+        return briefPage(data, (e) => {
           const x = event(e);
           const status = x.is_going === true ? 'going' : x.is_going === false ? 'not going' : 'no rsvp';
-          return briefLine(typeof x.title === 'string' ? x.title : 'Event', typeof x.starts === 'string' ? x.starts : undefined, status);
+          return briefLine({ title: asString(x.title), date: briefDate(x.starts), status }, { untitled: 'Event' });
         });
       }
       return respond(view, data, listOf((e) => event(e)), 'events');

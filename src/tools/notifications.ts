@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
+import { briefDate, briefLine, firstString } from '@chrischall/mcp-utils';
 import { z } from 'zod';
 import type { WorkvivoClient } from '../client.js';
 import { listOf, notification } from '../project.js';
-import { briefLine, briefResult } from '../brief.js';
+import { briefPage } from '../brief.js';
 import { briefViewArg, respond, untrustedDescription } from '../view.js';
 import { workMeta } from './hints.js';
 import { pageArg, readAnnotations } from './common.js';
@@ -26,7 +27,7 @@ export function registerNotificationTools(server: McpServer, client: WorkvivoCli
         page: pageArg,
         view: briefViewArg(
           'read state, time, kind, title and target item per notification, plus unread counts',
-          '"<title> — <UTC time> — <unread|read>"',
+          'unread or read',
         ),
       }),
     },
@@ -34,10 +35,10 @@ export function registerNotificationTools(server: McpServer, client: WorkvivoCli
       const p = page ?? 1;
       if (view === 'brief') {
         const list = await client.get('notifications', { page: p });
-        return briefResult(list, (n) => {
+        return briefPage(list, (n) => {
           const x = notification(n);
-          const title = typeof x.title === 'string' ? x.title : typeof x.kind === 'string' ? x.kind : undefined;
-          return briefLine(title, typeof x.at === 'string' ? x.at : undefined, x.read ? 'read' : 'unread');
+          const title = firstString(x.title, x.kind);
+          return briefLine({ title, date: briefDate(x.at), status: x.read ? 'read' : 'unread' }, { untitled: 'Untitled' });
         });
       }
       const [list, unread] = await Promise.all([

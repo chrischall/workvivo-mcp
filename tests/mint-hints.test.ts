@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { harnessFor, payload } from './helpers.js';
 import * as fx from './fixtures.js';
 
@@ -125,9 +125,17 @@ describe('_meta.mint on tools/list', () => {
 
 describe('view: brief', () => {
   let b: Awaited<ReturnType<typeof harnessFor>> | undefined;
+  // The date slot is the calendar date in the user's zone (MCP_USER_TZ);
+  // pin it so the expectations do not depend on the machine's zone.
+  const savedTz = process.env.MCP_USER_TZ;
+  beforeEach(() => {
+    process.env.MCP_USER_TZ = 'UTC';
+  });
   afterEach(async () => {
     await b?.harness.close();
     b = undefined;
+    if (savedTz === undefined) delete process.env.MCP_USER_TZ;
+    else process.env.MCP_USER_TZ = savedTz;
   });
   const call = async (routes: Record<string, unknown>, name: string, args: Record<string, unknown> = {}) => {
     b = await harnessFor(routes);
@@ -141,7 +149,7 @@ describe('view: brief', () => {
     expect(Array.isArray(p.data)).toBe(true);
     return p.data as string[];
   };
-  const LINE = /^.+ — (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z|no date) — .+$/;
+  const LINE = /^.+ — (\d{4}-\d{2}-\d{2}|no date) — .+$/;
 
   it('notifications: one line per item inside the untrusted envelope, read state as status', async () => {
     const page = {
@@ -158,8 +166,8 @@ describe('view: brief', () => {
     expect(transport.apiCalls.map((c) => c.path)).toEqual(['/api/notifications?page=1']);
     const lines = linesOf(result);
     expect(lines).toEqual([
-      'Quarterly update — 2026-11-03T08:00:33Z — unread',
-      'MentionNotification — 2026-11-02T10:00:00Z — read',
+      'Quarterly update — 2026-11-03 — unread',
+      'MentionNotification — 2026-11-02 — read',
       expect.stringMatching(/^x+… — no date — unread$/),
     ]);
     for (const l of lines) {
@@ -176,7 +184,7 @@ describe('view: brief', () => {
       { '/api/notifications': { ...fx.notifications, next_page_url: 'https://acme.workvivo.us/api/notifications?page=2' } },
       'workvivo_list_notifications',
     );
-    expect(linesOf(r.result)).toEqual(['Quarterly update — 2026-11-03T08:00:33Z — unread', '-- more']);
+    expect(linesOf(r.result)).toEqual(['Quarterly update — 2026-11-03 — unread', '-- more']);
   });
 
   it('events: one line per upcoming event with RSVP state; "-- N of M shown" when a total says so', async () => {
@@ -188,8 +196,8 @@ describe('view: brief', () => {
     };
     const { result } = await call({ '/api/events/listings': page }, 'workvivo_list_events');
     expect(linesOf(result)).toEqual([
-      'Town Hall — 2026-11-11T18:00:00Z — going',
-      'Office hours — 2026-11-12T15:00:00Z — not going',
+      'Town Hall — 2026-11-11 — going',
+      'Office hours — 2026-11-12 — not going',
       'Event — no date — no rsvp',
       '-- 3 of 5 shown',
     ]);
@@ -211,13 +219,20 @@ describe('view: brief', () => {
     };
     const { result } = await call({ '/api/notifications': page }, 'workvivo_list_notifications');
     expect(linesOf(result)).toEqual([
-      '\\-- none — 2026-11-02T10:00:00Z — unread',
-      '\\\\server\\share moved — 2026-11-02T10:00:00Z — unread',
-      '--no space is fine — 2026-11-02T10:00:00Z — unread',
+      '\\-- none — 2026-11-02 — unread',
+      '\\\\server\\share moved — 2026-11-02 — unread',
+      '--no space is fine — 2026-11-02 — unread',
     ]);
   });
 
-  it('cuts each line to 120 chars as a WHOLE, title first, even when the date is not ISO', async () => {
+  it("dates are the user's calendar date, not the UTC one", async () => {
+    process.env.MCP_USER_TZ = 'America/New_York';
+    const page = { data: [{ id: 8010, title: 'Late call', scheduled_at_utc: '2026-11-12T02:00:00Z', is_going: true }], next_page_url: null };
+    const { result } = await call({ '/api/events/listings': page }, 'workvivo_list_events');
+    expect(linesOf(result)).toEqual(['Late call — 2026-11-11 — going']);
+  });
+
+  it('cuts each line to 120 chars as a WHOLE, title first; a date that is not one reads "no date"', async () => {
     const page = {
       data: [{ id: 8009, title: 'Long '.repeat(40), scheduled_at_utc: 'sometime '.repeat(20), is_going: true }],
       next_page_url: null,
@@ -226,7 +241,7 @@ describe('view: brief', () => {
     const [l] = linesOf(result);
     expect(l.length).toBeLessThanOrEqual(120);
     expect(l.startsWith('Long')).toBe(true);
-    expect(l).toMatch(/ — going$/);
+    expect(l).toMatch(/… — no date — going$/);
   });
 
   it('other rungs are unchanged (compact still the default)', async () => {

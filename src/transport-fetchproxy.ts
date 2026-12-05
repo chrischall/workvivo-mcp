@@ -24,8 +24,6 @@ import {
   type WorkvivoTransport,
 } from './transport.js';
 
-export const DEFAULT_PORT = 37_149;
-
 /**
  * A pairing approved before `download` was declared keeps its old grant: the
  * extension refuses the verb (`capability "download" not granted`) rather
@@ -80,7 +78,8 @@ function log(...args: unknown[]): void {
 }
 
 export interface FetchproxyTransportOptions {
-  port?: number;
+  /** The bridge port. Unset → `@fetchproxy/server`'s own `FETCHPROXY_WS_PORT ?? 37149` default. */
+  port?: number | undefined;
   /** Workvivo host, e.g. `acme.workvivo.us`. Undefined when unconfigured —
    *  the transport is then built against a placeholder and never used, since
    *  the client refuses every call with its config error first. */
@@ -100,7 +99,7 @@ export class FetchproxyTransport implements WorkvivoTransport {
     const { domain, subdomain } = splitHost(opts.host ?? 'workvivo.com');
     this.domain = domain;
     this.inner = createFetchproxyTransport<FetchproxyVerbTransport>({
-      port: opts.port ?? DEFAULT_PORT,
+      port: opts.port,
       serverName: 'workvivo-mcp',
       version: opts.version,
       logListening: true,
