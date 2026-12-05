@@ -7,7 +7,8 @@ import { BridgeResponseTooLargeError, ExtensionUpdateRequiredError } from '../sr
 import { mapDownloadError } from '../src/transport-fetchproxy.js';
 import { documentRefOf } from '../src/tools/documents.js';
 import { linksAppendix, scopeOf } from '../src/tools/pages.js';
-import { HOST, fakeBlobStore, harnessFor, makeClient, payload, testPolicy, textOf } from './helpers.js';
+import { textOf } from '@chrischall/mcp-utils/test';
+import { HOST, fakeBlobStore, harnessFor, makeClient, payload, testPolicy } from './helpers.js';
 import * as fx from './fixtures.js';
 
 type H = Awaited<ReturnType<typeof harnessFor>>;

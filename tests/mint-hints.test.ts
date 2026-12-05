@@ -1,15 +1,14 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { expectMintHintContract, mintHintReport, type ListedTool } from '@chrischall/mcp-utils/test';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { bundleTools } from './bundle-tools.js';
 import { harnessFor, payload } from './helpers.js';
 import * as fx from './fixtures.js';
 
 /**
- * Context-group hints (`_meta.mint`, mcp-host spec 2026-11-03 D4), read off
- * the served `tools/list` — what a host sees. Group: `work`.
+ * Context-group hints (`_meta.mint`, mcp-host's context-groups contract),
+ * read off the built bundle's `tools/list` — what a host sees. Group: `work`.
+ * The contract rules are the fleet kit's; the intent table is this repo's.
  */
-const DOMAINS = ['school', 'home', 'work', 'family', 'health', 'money', 'travel', 'food'];
-const INTENTS = ['whats-new', 'whats-due', 'whats-on', 'lookup', 'turn-on-off', 'send', 'change', 'other'];
-const KEYS = ['domain', 'intent', 'canonical', 'subject', 'when', 'aliases'];
-const CANONICAL_INTENTS = ['whats-new', 'whats-due', 'whats-on'];
 
 /** The intent every tool declares — this table is the assertion. */
 const EXPECTED_INTENT: Record<string, string> = {
@@ -37,88 +36,42 @@ const EXPECTED_INTENT: Record<string, string> = {
   workvivo_api_get: 'other',
 };
 
-interface Tool {
-  name: string;
-  _meta?: Record<string, unknown>;
-  annotations?: { readOnlyHint?: boolean };
-  inputSchema: { properties?: Record<string, { enum?: unknown[] }> };
-}
-type Mint = Record<string, unknown>;
-
-let h: Awaited<ReturnType<typeof harnessFor>>;
-let tools: Tool[];
-const mintOf = (t: Tool) => t._meta?.mint as Mint | undefined;
-
+let tools: ListedTool[];
 beforeAll(async () => {
-  h = await harnessFor();
-  tools = (await h.harness.client.listTools()).tools as unknown as Tool[];
-});
-afterAll(async () => {
-  await h?.harness.close();
-});
+  tools = await bundleTools();
+}, 180_000);
+
+const byIntent = (table: Record<string, string>): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const [name, intent] of Object.entries(table)) (out[intent] ??= []).push(name);
+  for (const names of Object.values(out)) names.sort();
+  return out;
+};
 
 describe('_meta.mint on tools/list', () => {
-  it('hints every served tool except the healthcheck, and names each one here', () => {
-    const hinted = tools.filter((t) => !t.name.endsWith('_healthcheck'));
-    expect(hinted.map((t) => t.name).sort()).toEqual(Object.keys(EXPECTED_INTENT).sort());
-    expect(tools.filter((t) => !mintOf(t)).map((t) => t.name)).toEqual(['workvivo_healthcheck']);
+  it('meets the host contract: domain work, a hint on every tool but the healthcheck', () => {
+    expectMintHintContract(tools, { prefix: 'workvivo', domain: 'work' });
+    expect(tools.find((t) => t.name === 'workvivo_healthcheck')?._meta?.mint).toBeUndefined();
   });
 
-  it.each(Object.entries(EXPECTED_INTENT))('%s is in the work group with intent %s', (name, intent) => {
-    const mint = mintOf(tools.find((t) => t.name === name)!);
-    expect(mint?.domain).toBe('work');
-    expect(mint?.intent).toBe(intent);
+  it('declares the intent table', () => {
+    const report = mintHintReport(tools, { prefix: 'workvivo' });
+    const actual = Object.fromEntries(Object.entries(report.byIntent).map(([k, v]) => [k, [...v].sort()]));
+    expect(actual).toEqual(byIntent(EXPECTED_INTENT));
   });
 
-  it('every hint is shaped per the host contract', () => {
-    for (const t of tools) {
-      const mint = mintOf(t);
-      if (!mint) continue;
-      const props = t.inputSchema.properties ?? {};
-      expect(Object.keys(mint).filter((k) => !KEYS.includes(k)), t.name).toEqual([]);
-      expect(DOMAINS, t.name).toContain(mint.domain);
-      expect(INTENTS, t.name).toContain(mint.intent);
-      if ('canonical' in mint) {
-        expect(mint.canonical, t.name).toBe(true);
-        expect(t.annotations?.readOnlyHint, t.name).toBe(true);
-        expect(CANONICAL_INTENTS, t.name).toContain(mint.intent);
-      }
-      if ('subject' in mint) expect(props, t.name).toHaveProperty(String(mint.subject));
-      if ('when' in mint) {
-        const when = mint.when as Record<string, unknown>;
-        expect(Object.keys(when).sort(), t.name).toEqual(['end', 'start']);
-        expect(props, t.name).toHaveProperty(String(when.start));
-        expect(props, t.name).toHaveProperty(String(when.end));
-      }
-      if ('aliases' in mint) {
-        const aliases = mint.aliases as string[];
-        expect(aliases.length, t.name).toBeGreaterThan(0);
-        expect(aliases.length, t.name).toBeLessThanOrEqual(8);
-        for (const a of aliases) {
-          expect(a.length, t.name).toBeLessThanOrEqual(40);
-          expect(a, t.name).toBe(a.toLowerCase());
-        }
-      }
-    }
-  });
-
-  it('marks at most one canonical read per intent: notifications (whats-new) and events (whats-on)', () => {
-    const canonical = tools
-      .filter((t) => mintOf(t)?.canonical === true)
-      .map((t) => [t.name, mintOf(t)!.intent])
-      .sort();
-    expect(canonical).toEqual([
-      ['workvivo_list_events', 'whats-on'],
-      ['workvivo_list_notifications', 'whats-new'],
-    ]);
+  it('marks exactly two canonical reads: notifications (whats-new) and events (whats-on), with no subject', () => {
+    const canonical = mintHintReport(tools, { prefix: 'workvivo' }).canonical.sort();
+    expect(canonical).toEqual(['workvivo_list_events', 'workvivo_list_notifications']);
     // Nothing in Workvivo answers "what's due"; no subject is listable (spaces
     // are not a person's subjects), so no canonical read names one.
-    for (const t of tools.filter((x) => mintOf(x)?.canonical)) expect(mintOf(t)).not.toHaveProperty('subject');
+    for (const name of canonical) expect(tools.find((t) => t.name === name)?._meta?.mint).not.toHaveProperty('subject');
   });
 
   it('every canonical read offers view: brief', () => {
-    for (const t of tools.filter((x) => mintOf(x)?.canonical)) {
-      expect(t.inputSchema.properties?.view?.enum, t.name).toContain('brief');
+    for (const t of tools.filter((x) => (x._meta?.mint as { canonical?: boolean } | undefined)?.canonical)) {
+      const view = t.inputSchema?.properties?.view as { enum?: unknown[] } | undefined;
+      expect(view?.enum, t.name).toContain('brief');
     }
   });
 });

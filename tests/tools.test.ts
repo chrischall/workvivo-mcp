@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { assertReadPath } from '../src/tools/raw.js';
-import { harnessFor, payload, textOf } from './helpers.js';
+import { textOf } from '@chrischall/mcp-utils/test';
+import { harnessFor, payload } from './helpers.js';
 import * as fx from './fixtures.js';
 
 type H = Awaited<ReturnType<typeof harnessFor>>;
