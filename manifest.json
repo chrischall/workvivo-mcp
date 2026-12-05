@@ -42,6 +42,11 @@
       }
     }
   },
+  "compatibility": {
+    "runtimes": {
+      "node": ">=22.5.0"
+    }
+  },
   "user_config": {
     "host": {
       "type": "string",
