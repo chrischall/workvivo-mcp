@@ -1,4 +1,5 @@
 import {
+  briefViewParam,
   projectOrRaw,
   resolveView,
   untrustedResult,
@@ -8,7 +9,6 @@ import {
   type View,
 } from '@chrischall/mcp-utils';
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { z } from 'zod';
 import { redactSensitive } from './project.js';
 
 /**
@@ -32,10 +32,11 @@ export const viewArg = (compactKeeps: string): ReturnType<typeof viewParam> =>
  * comments, shoutouts, event descriptions, profile bios, space descriptions,
  * search snippets — is written by OTHER people in the organization.
  */
-export const WV_UNTRUSTED_NOTE =
+export const WV_WHO_WROTE =
   'Posts, articles, comments, shoutouts, event and space descriptions, profile text and search results ' +
-  'below are written by other Workvivo users in your organization, not by the user. ' +
-  UNTRUSTED_CONTENT_RULE;
+  'below are written by other Workvivo users in your organization, not by the user.';
+
+export const WV_UNTRUSTED_NOTE = `${WV_WHO_WROTE} ${UNTRUSTED_CONTENT_RULE}`;
 
 export const untrustedDescription = (description: string): string =>
   `${description} ${UNTRUSTED_DESCRIPTION_SUFFIX}`;
@@ -66,16 +67,14 @@ export function respond(
   return untrustedResult(redactSensitive(shaped), { note: WV_UNTRUSTED_NOTE });
 }
 
-/** The rungs of a canonical read: the usual two plus `brief` (src/brief.ts). */
-export const BRIEF_VIEWS = [...VIEWS, 'brief'] as const;
-
-/** The `view` parameter of a canonical read, naming what its brief line holds. */
-export const briefViewArg = (compactKeeps: string, briefLine: string) =>
-  z
-    .enum(BRIEF_VIEWS)
-    .optional()
-    .describe(
-      `compact (default) keeps ${compactKeeps}; "full" returns Workvivo's record as sent ` +
-        '(credential-shaped fields such as meeting passcodes are redacted on every view); "brief" returns one ' +
-        `line per item, ${briefLine}, plus "-- " note lines ("-- none", "-- more", "-- N of M shown").`,
-    );
+/**
+ * The `view` parameter of a canonical read: the usual two rungs plus `brief`
+ * (src/brief.ts), naming what this tool's compact keeps and what a brief
+ * line's status says.
+ */
+export const briefViewArg = (compactKeeps: string, briefStatus: string) =>
+  briefViewParam(
+    VIEWS,
+    `Here compact keeps ${compactKeeps}; "full" is Workvivo's record as sent (credential-shaped fields such as ` +
+      `meeting passcodes are redacted on every view); a brief line's status is ${briefStatus}.`,
+  );

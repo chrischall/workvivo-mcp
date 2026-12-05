@@ -12,7 +12,8 @@
 // server still answers tools/list, and the error surfaces on the first call.
 import { readPortEnv, requireEnvVar, runMcp } from '@chrischall/mcp-utils';
 import { WorkvivoClient, WorkvivoConfigError, normalizeHost } from './client.js';
-import { DEFAULT_PORT, FetchproxyTransport } from './transport-fetchproxy.js';
+import { FETCHPROXY_DEFAULT_PORT } from '@chrischall/mcp-utils/fetchproxy';
+import { FetchproxyTransport } from './transport-fetchproxy.js';
 import { registerHealthcheckTools } from './tools/healthcheck.js';
 import { registerFeedTools } from './tools/feed.js';
 import { registerNewsTools } from './tools/news.js';
@@ -39,9 +40,11 @@ try {
   configError =
     e instanceof WorkvivoConfigError ? e : new WorkvivoConfigError('WORKVIVO_HOST is not set.');
 }
-let port = DEFAULT_PORT;
+// No fallback: unset leaves the port to @fetchproxy/server, which honours
+// FETCHPROXY_WS_PORT before its 37149 default.
+let port: number | undefined;
 try {
-  port = readPortEnv('WORKVIVO_WS_PORT', DEFAULT_PORT);
+  port = readPortEnv('WORKVIVO_WS_PORT');
 } catch (e) {
   configError ??= new WorkvivoConfigError((e as Error).message);
 }
@@ -71,7 +74,7 @@ await runMcp({
     (server) => registerRawTools(server, client),
   ],
   banner:
-    `[workvivo-mcp] v${VERSION} — fetchproxy bridge on 127.0.0.1:${port}. Install ContextMint Bridge ` +
+    `[workvivo-mcp] v${VERSION} — fetchproxy bridge on 127.0.0.1:${port ?? FETCHPROXY_DEFAULT_PORT}. Install ContextMint Bridge ` +
     `(https://github.com/nullnet-app/contextmint-bridge), sign in to https://${client.hostLabel} in that ` +
     'browser, and set WORKVIVO_HOST. This project was developed and is maintained by AI (Claude). ' +
     'Use at your own discretion.',

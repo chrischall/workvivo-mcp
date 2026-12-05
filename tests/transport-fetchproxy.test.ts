@@ -34,6 +34,13 @@ describe('FetchproxyTransport (binary document fetch)', () => {
     made.server.getBytes = vi.fn();
   });
 
+  it('leaves the port to @fetchproxy/server when none is configured (so FETCHPROXY_WS_PORT works)', () => {
+    new FetchproxyTransport({ host: 'acme.workvivo.us', version: '0.0.0' });
+    expect(made.opts!.port).toBeUndefined();
+    new FetchproxyTransport({ host: 'acme.workvivo.us', version: '0.0.0', port: 41000 });
+    expect(made.opts!.port).toBe(41000);
+  });
+
   it("the pairing's declared domains cover the tenant's file host, without widening the set", () => {
     new FetchproxyTransport({ host: 'acme.workvivo.us', version: '0.0.0' });
     const domains = made.opts!.domains as string[];

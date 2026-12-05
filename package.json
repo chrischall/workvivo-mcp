@@ -33,15 +33,16 @@
   ],
   "scripts": {
     "build": "tsc --noEmit && npm run bundle",
-    "bundle": "node scripts/bundle.mjs",
+    "skills:check": "mcp-utils-skill-sections --check",
+    "bundle": "mcp-utils-bundle",
     "dev": "node dist/bundle.js",
     "test": "npm run typecheck && vitest run",
     "test:watch": "vitest",
     "test:coverage": "npm run typecheck && vitest run --coverage",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@chrischall/mcp-utils": "^3.8.1",
+    "@chrischall/mcp-utils": "^3.13.0",
     "@fetchproxy/server": "^3.7.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "mammoth": "^1.13.0",

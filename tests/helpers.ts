@@ -151,10 +151,6 @@ export function payload(result: unknown): Record<string, unknown> {
   return JSON.parse(r.content[0]!.text) as Record<string, unknown>;
 }
 
-export function textOf(result: unknown): string {
-  return (result as { content: Array<{ text: string }> }).content[0]!.text;
-}
-
 /** An in-memory blob store: records every PUT and signs a fake GET link. */
 export function fakeBlobStore() {
   const puts: Array<{ key: string; body: Uint8Array; contentType: string }> = [];

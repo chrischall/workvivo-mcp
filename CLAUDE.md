@@ -22,7 +22,7 @@ is behind SAML SSO and its public API needs an admin token.
   carries realtime/analytics tokens. Compact projections are allowlists, so
   phones and birthdays never leave `workvivo_get_person` compact. The `brief`
   rung (src/brief.ts, the two canonical reads only) is built from those same
-  allowlist projections — title, time and read/RSVP state — so it carries no
+  allowlist projections — title, date and read/RSVP state — so it carries no
   field redaction would have to remove.
 - **Context-group hints** (`src/tools/hints.ts`): every tool but the healthcheck
   carries `_meta.mint` with domain `work`; `tests/mint-hints.test.ts` holds the
@@ -75,8 +75,16 @@ is behind SAML SSO and its public API needs an admin token.
 
 ## Commands
 
-`npm run build` (tsc --noEmit + esbuild bundle) · `npm test` (typecheck + vitest)
+`npm run build` (tsc --noEmit + `mcp-utils-bundle`) · `npm test` (typecheck of src and
+tests + vitest) · `npm run skills:check` (the generated `<!-- fleet:… -->` sections of
+`skills/workvivo-mcp/SKILL.md` are current; regenerate with
+`npx mcp-utils-skill-sections --write` after a build)
 · `node ~/git/mcp-utils/scripts/audit-annotations.mjs dist/bundle.js --strict`
 (the entry file comes FIRST; CI runs this).
 
 Logging goes to stderr only; stdout is the JSON-RPC channel.
+
+Fleet-wide conventions (versions, release files, the `.mcpb` allowlist, `server.json`
+limits) live in `chrischall/workflows` `docs/fleet-conventions.md`, not here.
+`skills/workvivo-fpx/references/SETUP.md` is a verbatim copy of `@fetchproxy/cli`'s
+`skill-reference/SETUP.md`: refresh it from the package, don't edit it.

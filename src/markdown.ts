@@ -17,11 +17,11 @@
 // Both converge on Markdown with absolute links, and `extractLinks` classifies
 // every link so an agent can follow pages and documents without re-parsing.
 
+import { asString, isRecord } from '@chrischall/mcp-utils';
 import { attr, decodeEntities, htmlToMarkdown as richMarkdown, type RichElement } from '@chrischall/mcp-utils/rich';
 
 type Rec = Record<string, unknown>;
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const str = (v: unknown): string | undefined => asString(v, { allowEmpty: true });
 
 /** A signed media URL is a short-lived credential and useless once expired. */
 export function isSignedUrl(src: string): boolean {
@@ -124,11 +124,11 @@ function stripInlineHtml(s: string): string {
 }
 
 const blockText = (b: Rec): string => {
-  const c = isRec(b.content) ? b.content : undefined;
+  const c = isRecord(b.content) ? b.content : undefined;
   return stripInlineHtml(str(c?.text) ?? str(c?.rawText) ?? '');
 };
 
-const childrenOf = (v: unknown): unknown[] => (isRec(v) && Array.isArray(v.children) ? v.children : Array.isArray(v) ? v : []);
+const childrenOf = (v: unknown): unknown[] => (isRecord(v) && Array.isArray(v.children) ? v.children : Array.isArray(v) ? v : []);
 
 /** Lexical `{ blocks: [...] }` → Markdown with absolute links. */
 export function lexicalToMarkdown(json: string | Rec, origin: string): string {
@@ -140,12 +140,12 @@ export function lexicalToMarkdown(json: string | Rec, origin: string): string {
       return '';
     }
   }
-  const blocks = isRec(doc) && Array.isArray(doc.blocks) ? doc.blocks : isRec(doc) && isRec(doc.root) ? childrenOf(doc.root) : [];
+  const blocks = isRecord(doc) && Array.isArray(doc.blocks) ? doc.blocks : isRecord(doc) && isRecord(doc.root) ? childrenOf(doc.root) : [];
 
   const render = (nodes: unknown[], depth = 0): string[] => nodes.flatMap((n) => block(n, depth));
 
   function block(n: unknown, depth: number): string[] {
-    if (!isRec(n)) return [];
+    if (!isRecord(n)) return [];
     const type = str(n.type) ?? '';
     const text = absolutizeMarkdownLinks(blockText(n), origin);
     switch (type) {
@@ -178,19 +178,19 @@ export function lexicalToMarkdown(json: string | Rec, origin: string): string {
         return inner ? [inner.split('\n').map((l) => `> ${l}`.trimEnd()).join('\n')] : [];
       }
       case 'collapsible-container': {
-        const title = isRec(n.title) ? absolutizeMarkdownLinks(blockText(n.title), origin).replace(/^\*\*(.*)\*\*$/s, '$1').trim() : '';
+        const title = isRecord(n.title) ? absolutizeMarkdownLinks(blockText(n.title), origin).replace(/^\*\*(.*)\*\*$/s, '$1').trim() : '';
         const body = render(childrenOf(n.text), depth);
         return [...(title ? [`**${title}**`] : []), ...body];
       }
       case 'button': {
-        const label = isRec(n.text) ? blockText(n.text).trim() : '';
+        const label = isRecord(n.text) ? blockText(n.text).trim() : '';
         const url = str(n.url)?.trim();
         if (!url) return label ? [label] : [];
         return [`[${label || url}](${absolutize(url, origin)})`];
       }
       case 'image': {
         const src = str(n.src)?.trim();
-        const alt = isRec(n.altText) ? blockText(n.altText).trim() : '';
+        const alt = isRecord(n.altText) ? blockText(n.altText).trim() : '';
         if (!src || isSignedUrl(src)) return alt ? [`[image: ${alt}]`] : [];
         return [`![${alt}](${absolutize(src, origin)})`];
       }
@@ -199,7 +199,7 @@ export function lexicalToMarkdown(json: string | Rec, origin: string): string {
       case 'card': {
         const title = render(childrenOf(n.title), depth).join(' ').trim();
         const desc = render(childrenOf(n.description), depth);
-        const link = isRec(n.link) ? str(n.link.url) : str(n.link);
+        const link = isRecord(n.link) ? str(n.link.url) : str(n.link);
         const head = title ? (link ? `**[${title}](${absolutize(link, origin)})**` : `**${title}**`) : '';
         return [...(head ? [head] : []), ...desc];
       }
