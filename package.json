@@ -46,7 +46,7 @@
     "@fetchproxy/server": "^3.7.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "mammoth": "^1.13.0",
-    "unpdf": "^2.1.0",
+    "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
