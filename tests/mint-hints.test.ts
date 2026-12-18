@@ -1,4 +1,4 @@
-import { expectMintHintContract, mintHintReport, type ListedTool } from '@chrischall/mcp-utils/test';
+import { expectCanonicalReadContract, expectMintHintContract, mintHintReport, type ListedTool } from '@chrischall/mcp-utils/test';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { bundleTools } from './bundle-tools.js';
 import { harnessFor, payload } from './helpers.js';
@@ -68,11 +68,16 @@ describe('_meta.mint on tools/list', () => {
     for (const name of canonical) expect(tools.find((t) => t.name === name)?._meta?.mint).not.toHaveProperty('subject');
   });
 
-  it('every canonical read offers view: brief', () => {
-    for (const t of tools.filter((x) => (x._meta?.mint as { canonical?: boolean } | undefined)?.canonical)) {
-      const view = t.inputSchema?.properties?.view as { enum?: unknown[] } | undefined;
-      expect(view?.enum, t.name).toContain('brief');
-    }
+  it('records whether each canonical read is ranged or standing (and offers view: brief)', () => {
+    expectCanonicalReadContract(tools, {
+      // What's on: answers only for the days asked about, by start date.
+      workvivo_list_events: 'ranged',
+      // What's new: the latest notifications, read or unread, whatever the window.
+      workvivo_list_notifications: 'standing',
+    });
+    expect(tools.find((t) => t.name === 'workvivo_list_events')?._meta?.mint).toMatchObject({
+      when: { start: 'start', end: 'end' },
+    });
   });
 });
 

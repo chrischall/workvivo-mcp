@@ -56,7 +56,7 @@ comments, RSVPs or marks anything read.
 | `workvivo_get_post` / `workvivo_list_shoutouts` | A post or shoutout; recent shoutouts |
 | `workvivo_get_comments` | Comments on a post, article, event or shoutout, with names |
 | `workvivo_get_question` | A Q&A question with its answers, votes and the accepted answer |
-| `workvivo_list_events` / `workvivo_get_event` | Upcoming events (UTC times, RSVP state); one event |
+| `workvivo_list_events` / `workvivo_get_event` | Upcoming events (UTC times, RSVP state), optionally only those starting between `start` and `end`; one event |
 | `workvivo_search_people` / `workvivo_get_person` | The directory; a profile (role, manager, bio) |
 | `workvivo_get_me` / `workvivo_get_my_team` | You; your team |
 | `workvivo_list_pages` / `workvivo_get_page` | A space's (or global collection's) page tree; one page as **Markdown**, with an index of the pages and documents it links to |
@@ -73,7 +73,16 @@ tokens, are redacted in every view. `workvivo_list_notifications` and
 `workvivo_list_events` also take `view: "brief"` — one line per item
 (`title — <UTC time | no date> — <status>`, at most 120 characters) in the
 untrusted-data envelope, with `-- ` note lines for an empty or partial page — and
-carry context-group hints (`_meta.mint`, group `work`) for hosts that read them. Note that `workvivo_search` adds the query to your
+carry context-group hints (`_meta.mint`, group `work`) for hosts that read them.
+
+`workvivo_list_events` takes an optional `start` and `end` (`YYYY-MM-DD`, both
+inclusive, your time zone) and then returns only the events that **start** on those
+days, in every view. It reads up to 10 pages to do so. Notes count what the range
+left out: events with no date, events that began earlier and are still running, and
+pages not checked. `workvivo_list_notifications` takes no range: it always answers
+with the latest.
+
+Note that `workvivo_search` adds the query to your
 own Workvivo search history.
 
 **Documents** (`workvivo_get_document`, and `workvivo_digest_space` with

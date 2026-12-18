@@ -27,7 +27,9 @@ is behind SAML SSO and its public API needs an admin token.
 - **Context-group hints** (`src/tools/hints.ts`): every tool but the healthcheck
   carries `_meta.mint` with domain `work`; `tests/mint-hints.test.ts` holds the
   intent table, so a new tool fails it until it declares one. Canonical:
-  notifications (whats-new) and events (whats-on); no subject (nothing listable).
+  notifications (whats-new, standing: always the latest) and events (whats-on, ranged
+  by `start`/`end`); no subject (nothing listable). Workvivo has no known date
+  parameter, so `src/event-range.ts` pages the list and filters on the start date.
 - **Pages → Markdown** (`src/markdown.ts`): TinyMCE HTML via `@chrischall/mcp-utils/rich`
   with an `element` hook (links kept as `[text](absolute url)` so `extractLinks` sees
   them, image references kept unless signed or inline `data:`, iframes read as

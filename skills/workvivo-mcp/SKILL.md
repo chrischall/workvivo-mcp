@@ -126,6 +126,11 @@ accounts to pick between (spaces are places, not subjects). Brief lines
 - `workvivo_list_notifications`: `<title> — <date> — <unread|read>`.
 - `workvivo_list_events`: `<title> — <start date> — <going|not going|no rsvp>`.
 
+For "this week" or "tomorrow", pass `start` and `end` (`YYYY-MM-DD`, inclusive) to
+`workvivo_list_events`: it keeps the events that start on those days and notes what
+it left out (undated, already running, pages not checked). Notifications take no
+range; they are always the latest.
+
 Dates are the calendar date in the user's zone (`MCP_USER_TZ`).
 
 A compound ask looks like "anything new at work, and what's on this week?" —

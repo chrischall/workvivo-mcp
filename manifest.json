@@ -120,7 +120,7 @@
     },
     {
       "name": "workvivo_list_events",
-      "description": "List upcoming events — times in UTC, location, RSVP state"
+      "description": "List upcoming events, optionally only those starting in a date range — times in UTC, location, RSVP state"
     },
     {
       "name": "workvivo_get_event",

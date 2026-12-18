@@ -4,8 +4,9 @@
  * `@chrischall/mcp-utils/mint`).
  *
  * Every tool here is in the `work` group. Two reads are canonical:
- * `workvivo_list_notifications` (what's new for you) and
- * `workvivo_list_events` (what's on). Nothing in Workvivo answers "what's
+ * `workvivo_list_notifications` (what's new for you — standing: the latest,
+ * whatever the window) and `workvivo_list_events` (what's on — ranged by its
+ * `start` / `end`). Nothing in Workvivo answers "what's
  * due", and no canonical read names a `subject`: the only listable sets are
  * spaces, which are not a person's subjects.
  */
