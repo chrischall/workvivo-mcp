@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/chrischall/workvivo-mcp/compare/v0.5.0...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* **events:** answer workvivo_list_events for a date range ([#33](https://github.com/chrischall/workvivo-mcp/issues/33)) ([7f1b45c](https://github.com/chrischall/workvivo-mcp/commit/7f1b45cb12cb95faa1ca15b9f97c37fd855ef3d0))
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#29](https://github.com/chrischall/workvivo-mcp/issues/29)) ([2ce6315](https://github.com/chrischall/workvivo-mcp/commit/2ce6315f29d25f9804483a2a93b3859270e350a3))
+* **deps:** Bump the production-dependencies group with 3 updates ([#19](https://github.com/chrischall/workvivo-mcp/issues/19)) ([7cb484b](https://github.com/chrischall/workvivo-mcp/commit/7cb484b1e725d76f396061875032e805fd6c3564))
+* **deps:** Bump unpdf from 2.2.0 to 2.2.1 in the production-dependencies group ([#22](https://github.com/chrischall/workvivo-mcp/issues/22)) ([ddbe205](https://github.com/chrischall/workvivo-mcp/commit/ddbe20553e544a1a4fdfab32acd38aabcf1147d9))
+* **deps:** Bump unpdf from 2.2.1 to 2.2.3 in the production-dependencies group ([#26](https://github.com/chrischall/workvivo-mcp/issues/26)) ([d42ad5c](https://github.com/chrischall/workvivo-mcp/commit/d42ad5c2a80da8b3bc210e5bd0bf9e245cb42348))
+* **deps:** Bump unpdf from 2.2.3 to 3.0.0 in the production-majors group ([#32](https://github.com/chrischall/workvivo-mcp/issues/32)) ([c2f3902](https://github.com/chrischall/workvivo-mcp/commit/c2f390221339f75876bb5029195770b88fd4e2f3))
+
 ## [0.5.0](https://github.com/chrischall/workvivo-mcp/compare/v0.4.0...v0.5.0) (2026-11-11)
 
 
