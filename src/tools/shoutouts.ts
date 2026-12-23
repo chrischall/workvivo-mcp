@@ -25,7 +25,8 @@ export function registerShoutoutTools(server: McpServer, client: WorkvivoClient)
       description:
         'Post a shout-out (kudos: a public thank-you) to one or more colleagues on Workvivo, as the signed-in ' +
         'user. `to` takes names or person ids; a name that fits no one or several people stops with the list. ' +
-        'Without `space_id` everyone sees it, if the account may post to everyone; otherwise a space is needed. ' +
+        'It goes to one place: a space (`space_id`), the user\'s followers (`audience: "followers"`), or, by ' +
+        'default, everyone, if the account may post to everyone. ' +
         'The preview shows each person with their job title, the exact text and who will see it. The post is ' +
         'sent once, then read back for its id and link. If the result is reported as unknown, check ' +
         `workvivo_list_shoutouts instead of posting again. ${CONFIRM_FLOW_SENTENCE} ${CONFIRM_INJECTION_RULE}`,
@@ -38,6 +39,10 @@ export function registerShoutoutTools(server: McpServer, client: WorkvivoClient)
           .max(50)
           .describe('Who to thank: full names, or person ids from workvivo_search_people (e.g. "1234").'),
         message: z.string().trim().min(1).describe('The shout-out text, as Markdown.'),
+        audience: z
+          .enum(['everyone', 'followers'])
+          .optional()
+          .describe('Who sees it when it is not posted in a space: "everyone" (the default) or "followers" (only people who follow the user). Not with `space_id`.'),
         space_id: z.coerce
           .number()
           .int()
@@ -47,8 +52,8 @@ export function registerShoutoutTools(server: McpServer, client: WorkvivoClient)
         confirmToken: confirmTokenParam,
       }),
     },
-    async ({ to, message, space_id, confirmToken }, ctx) => {
-      const plan = await planShoutout(client, { to, message, space_id });
+    async ({ to, message, audience, space_id, confirmToken }, ctx) => {
+      const plan = await planShoutout(client, { to, message, audience, space_id });
       const gate = await confirmWrite(ctx, {
         tool: 'workvivo_give_shoutout',
         action: 'shoutout.give',

@@ -93,8 +93,13 @@ moderation and link scanning where the org has them on.
 posts (`limit_global_posts`) and the user lacks "post globally"; the composer then
 starts on a space. `spaces/<id>?info=1` has `can_post`, `enable_feed` and
 `enable_post_approval` (posts wait for a moderator); the `spaces` list has only
-`read_only` (only the space's owners, admins and moderators may post). `workvivo_give_shoutout` offers
-`global` and one space; `teams` and `followers` are not exposed.
+`read_only` (only the space's owners, admins and moderators may post).
+
+`followers` puts the post in the feed of everyone who follows the author. It needs no
+"post globally", only the org setting `enable_post_to_followers`, which is in the SPA
+shell and not in `/api/user`. `people/<own id>` has the number, `followers_count`, as a
+string. `workvivo_give_shoutout` offers `global`, `followers` and one space; `teams` is
+not exposed.
 
 Recipients get a notification, and so can their managers
 (`enable_manager_shoutout_notification`).
