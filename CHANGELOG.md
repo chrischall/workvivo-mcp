@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/chrischall/workvivo-mcp/compare/v0.6.1...v0.7.0) (2026-12-23)
+
+
+### Features
+
+* give a shout-out to just your followers ([#43](https://github.com/chrischall/workvivo-mcp/issues/43)) ([00bf4f8](https://github.com/chrischall/workvivo-mcp/commit/00bf4f813146c96b31b3404a2ddaca2a7d0aecb1))
+* give shout-outs from Claude, previewed and confirmed first ([#40](https://github.com/chrischall/workvivo-mcp/issues/40)) ([990bb9d](https://github.com/chrischall/workvivo-mcp/commit/990bb9d58173fb5acb3aaf8e4b67f74a20da8253))
+
 ## [0.6.1](https://github.com/chrischall/workvivo-mcp/compare/v0.6.0...v0.6.1) (2026-12-23)
 
 
