@@ -18,6 +18,7 @@ import { registerHealthcheckTools } from './tools/healthcheck.js';
 import { registerFeedTools } from './tools/feed.js';
 import { registerNewsTools } from './tools/news.js';
 import { registerPostTools } from './tools/posts.js';
+import { registerShoutoutTools } from './tools/shoutouts.js';
 import { registerEventTools } from './tools/events.js';
 import { registerPeopleTools } from './tools/people.js';
 import { registerSpaceTools } from './tools/spaces.js';
@@ -62,6 +63,7 @@ await runMcp({
     (server) => registerFeedTools(server, client),
     (server) => registerNewsTools(server, client),
     (server) => registerPostTools(server, client),
+    (server) => registerShoutoutTools(server, client),
     (server) => registerEventTools(server, client),
     (server) => registerPeopleTools(server, client),
     (server) => registerSpaceTools(server, client),

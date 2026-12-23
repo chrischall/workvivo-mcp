@@ -40,6 +40,7 @@ fixtures are synthetic.
 | Related | `articles/read-more/<id>` | — | |
 | Post | `updates/<id>` | — | `text` (plain) + `html` |
 | Shoutouts | `kudos?page=N`, `kudos/<id>` | Laravel | giver in `giver`, recipients in `user_mentions[].user` |
+| Post / shoutout (WRITE) | `POST posts` | — | see [Posting a shout-out](#posting-a-shout-out) |
 | Comments | `comments/<type>/<id>` | — | bare array; `type` ∈ `update article event kudos` (verified). Carries `user_id` only. Question posts use answers, not comments. |
 | Likes | `likedby/<type>/<id>` | — | `{default:[names]}` |
 | Q&A question | `question-posts/<id>` | — | body is HTML; `accepted_answer` object. Viewing is counted by a separate `POST …/log-view`, never sent. |
@@ -59,6 +60,44 @@ fixtures are synthetic.
 | Departments / locations | `terms/departments`, `terms/locations`, `terms/<id>/people?page=N` | | |
 | Quick name search | `search/<term>?v2=1` | — | `{people, teams, goals, spaces}` |
 | **Federated search** (POST) | `federated-search` | `page` in body | Body `{page, query, types:[…]}`; an unknown type is a 422. Results `{current_page, last_page, data:[{id, type, title (with <strong>), url, updated_at, details:{author, text}}]}`. Side effect: records the query in the user's search history. |
+
+## Posting a shout-out
+
+Read out of the web app's own bundle on 2026-12-23 (the post composer and its API
+module). **No request has been sent to it yet**, so the response shape is what the
+app reads from it, not a captured one.
+
+`POST /api/posts`, JSON, with the usual CSRF headers. It is the ordinary post composer:
+a non-empty `kudos_recipients` is what makes the post a shout-out (`kudos`) rather than
+an `update`. There is no `POST kudos`. The composer sends its whole form:
+
+| Field | Value | Notes |
+|---|---|---|
+| `text` | Markdown | required; stored as is, rendered to `html` |
+| `kudos_recipients` | `[{type, id}]` | `type` is `person` or `team`. An edit can't remove the last one |
+| `audience` | `{type, teams:[{id}], spaces:[{id}]}` | `type` is `global`, `spaces`, `teams` or `followers` |
+| `classifications` | `[]` | a content classification, where the org uses them (`enable_content_classification`; can be mandatory) |
+| `goal`, `poll`, `link`, `video`, `campaigns` | `null` | `link` is the URL preview card |
+| `images`, `attachments` | `[]` | uploaded beforehand to a signed URL |
+| `publish_at` | `null` | a time schedules it |
+| `draft_post` | `{status:"publish", item:{}}` | `draft` and `preview` are the other statuses |
+| `social_sharing` | `{enabled:false, default_text:"", everyonesocial_link:""}` | |
+| `acknowledgement` | `{enabled:false, button_labels_key:null}` | |
+| `disable_comments` | `false` | |
+
+There is no badge or category field. The app reads the new item's id from `data.id` in
+the answer. Refusals are a 422 with `errors` (e.g. `errors.audience`), including content
+moderation and link scanning where the org has them on.
+
+**Who may post where.** `user.can_post_globally` is false when the org limits global
+posts (`limit_global_posts`) and the user lacks "post globally"; the composer then
+starts on a space. `spaces/<id>?info=1` has `can_post`, `enable_feed` and
+`enable_post_approval` (posts wait for a moderator); the `spaces` list has only
+`read_only` (only the space's owners, admins and moderators may post). `workvivo_give_shoutout` offers
+`global` and one space; `teams` and `followers` are not exposed.
+
+Recipients get a notification, and so can their managers
+(`enable_manager_shoutout_notification`).
 
 ## Pages and documents
 

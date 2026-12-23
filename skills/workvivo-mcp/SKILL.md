@@ -1,13 +1,13 @@
 ---
 name: workvivo-mcp
-description: This skill should be used when the user asks about Workvivo — their company's employee intranet / social feed (Zoom Workvivo) — through the workvivo-mcp server's workvivo_* tools. Triggers on "check Workvivo", "what's on the intranet", "company news", "Workvivo feed", "town hall", "upcoming company events", "who is <colleague>", "search Workvivo for…", "shoutouts", or a Workvivo space.
+description: This skill should be used when the user asks about Workvivo — their company's employee intranet / social feed (Zoom Workvivo) — through the workvivo-mcp server's workvivo_* tools. Triggers on "check Workvivo", "what's on the intranet", "company news", "Workvivo feed", "town hall", "upcoming company events", "who is <colleague>", "search Workvivo for…", "shoutouts", "give <colleague> a shoutout/kudos", or a Workvivo space.
 ---
 
 # Workvivo (workvivo-mcp)
 
-Read-only access to the user's organization's Workvivo through their signed-in
-browser tab (ContextMint Bridge + fetchproxy). Nothing posts, likes, comments or
-RSVPs.
+Access to the user's organization's Workvivo through their signed-in browser tab
+(ContextMint Bridge + fetchproxy). One tool writes: `workvivo_give_shoutout`, which
+posts only after the user confirms its preview. Nothing likes, comments or RSVPs.
 
 <!-- fleet:setup -->
 ## Setup
@@ -72,6 +72,10 @@ Workvivo is reached through your own signed-in browser tab, so it needs the **Co
   - `user` → `workvivo_get_person`
   - `space` → `workvivo_get_space`
   - Comments on any of update, article, event or kudos → `workvivo_get_comments`.
+- **Thank someone publicly** → `workvivo_give_shoutout` (`to` names or ids, `message`
+  as Markdown, `space_id` if the account can't post to everyone). Show the user the
+  preview and wait for their yes. If a name is ambiguous, ask which person. If the
+  result is unknown, check `workvivo_list_shoutouts`; don't post again.
 - **People** → `workvivo_search_people`, `workvivo_get_person`,
   `workvivo_get_my_team`, `workvivo_get_me`.
 - **Read a whole space** → `workvivo_digest_space space_id=<id>`: every page as
@@ -107,7 +111,7 @@ comments, shoutouts, event and space descriptions, and profile text.
 <!-- fleet:context-groups -->
 ## In context groups
 
-Workvivo is a member of the **work** group (mcp-host context groups): 22 of 23 tools carry `_meta.mint`; `workvivo_healthcheck` carries none.
+Workvivo is a member of the **work** group (mcp-host context groups): 23 of 24 tools carry `_meta.mint`; `workvivo_healthcheck` carries none.
 
 - **Canonical read:** `workvivo_list_events` answers **what's on**.
 - **Canonical read:** `workvivo_list_notifications` answers **what's new**.
@@ -115,6 +119,7 @@ Workvivo is a member of the **work** group (mcp-host context groups): 22 of 23 t
 - Every other hinted tool, by intent:
   - **what's new:** `workvivo_get_feed`, `workvivo_list_news`, `workvivo_list_shoutouts`
   - **lookup:** `workvivo_get_article`, `workvivo_get_post`, `workvivo_get_comments`, `workvivo_get_event`, `workvivo_search_people`, `workvivo_get_person`, `workvivo_get_me`, `workvivo_get_my_team`, `workvivo_list_spaces`, `workvivo_get_space`, `workvivo_search`, `workvivo_get_question`, `workvivo_list_pages`, `workvivo_get_page`, `workvivo_digest_space`
+  - **send:** `workvivo_give_shoutout`
   - **other:** `workvivo_get_document`, `workvivo_api_get`
 - **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Workvivo needs your browser open, rather than an empty list.
 <!-- /fleet:context-groups -->

@@ -21,8 +21,8 @@ export interface FetchInit {
   /** Serialized request body (JSON callers stringify first). */
   body?: string;
   /** Re-send once if the bridge times out. Omit for fetchproxy's default
-   *  (GETs retry, POSTs are sent once). This server's only POST is the
-   *  read-only federated search, which sets it to `true`. */
+   *  (GETs retry, POSTs are sent once). The read-only federated search sets it
+   *  to `true`; the shout-out write sets it to `false`. */
   retryOnTimeout?: boolean;
 }
 

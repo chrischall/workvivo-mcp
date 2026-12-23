@@ -4,7 +4,7 @@
   "name": "workvivo-mcp",
   "display_name": "Workvivo",
   "version": "0.6.1",
-  "description": "Read-only Workvivo access for Claude — your company feed, news, events, people directory, spaces and search through your signed-in session",
+  "description": "Workvivo for Claude — your company feed, news, events, people directory, spaces and search, plus giving shout-outs, through your signed-in session",
   "author": {
     "name": "Chris Hall",
     "email": "chris.c.hall@gmail.com",
@@ -109,6 +109,10 @@
     {
       "name": "workvivo_list_shoutouts",
       "description": "List recent shoutouts — who thanked whom, and why"
+    },
+    {
+      "name": "workvivo_give_shoutout",
+      "description": "Post a shout-out thanking one or more colleagues — previewed, and sent only once you confirm"
     },
     {
       "name": "workvivo_get_comments",
