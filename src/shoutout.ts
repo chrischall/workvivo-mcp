@@ -125,6 +125,18 @@ async function spaceAudience(client: WorkvivoClient, spaceId: number) {
   };
 }
 
+/** The signed-in user's followers, with their number where Workvivo gives it. */
+async function followersAudience(client: WorkvivoClient, userId: number) {
+  const me = await client.get<Rec>(`people/${userId}`);
+  const raw = me?.followers_count; // a numeric string
+  const n = typeof raw === 'number' || (typeof raw === 'string' && /^\d+$/.test(raw)) ? Number(raw) : undefined;
+  const count = n === undefined ? '' : ` (${n} ${n === 1 ? 'person' : 'people'})`;
+  return {
+    visibleTo: `Your followers${count}${n === 0 ? '. Nobody follows you, so it would show up in no one\'s feed' : ''}`,
+    needsApproval: false,
+  };
+}
+
 /** The user's spaces that any member may post in — a suggestion only, so best-effort. */
 async function openSpaces(client: WorkvivoClient): Promise<string> {
   try {
@@ -145,21 +157,27 @@ async function openSpaces(client: WorkvivoClient): Promise<string> {
 /** Resolve people and audience and build the request. Reads only. */
 export async function planShoutout(
   client: WorkvivoClient,
-  input: { to: string[]; message: string; space_id?: number | undefined },
+  input: { to: string[]; message: string; audience?: 'everyone' | 'followers' | undefined; space_id?: number | undefined },
 ): Promise<ShoutoutPlan> {
+  if (input.space_id !== undefined && input.audience !== undefined) {
+    throw new McpToolError('Nothing was posted. A shout-out goes to one place: pass `space_id` or `audience`, not both.');
+  }
+  const type = input.space_id !== undefined ? 'spaces' : input.audience === 'followers' ? 'followers' : 'global';
   const user = await client.get<Rec>('user');
   const giverId = person(user).id;
   if (typeof giverId !== 'number') throw new McpToolError('Workvivo did not say who is signed in, so nothing was posted.');
-  if (input.space_id === undefined && user.can_post_globally === false) {
+  if (type === 'global' && user.can_post_globally === false) {
     throw new McpToolError(
-      `Nothing was posted. Your Workvivo account can't post to everyone, so a shout-out needs a space.${await openSpaces(client)}`,
-      { hint: 'Ask the user which space to post in, then pass its id as `space_id`.' },
+      `Nothing was posted. Your Workvivo account can't post to everyone, so a shout-out needs a space or your followers.${await openSpaces(client)}`,
+      { hint: 'Ask the user where to post, then pass a space\'s id as `space_id`, or `audience: "followers"`.' },
     );
   }
   const audience =
-    input.space_id === undefined
-      ? { visibleTo: 'Everyone in the organization', needsApproval: false }
-      : await spaceAudience(client, input.space_id);
+    input.space_id !== undefined
+      ? await spaceAudience(client, input.space_id)
+      : type === 'followers'
+        ? await followersAudience(client, giverId)
+        : { visibleTo: 'Everyone in the organization', needsApproval: false };
   const to = await resolveRecipients(client, input.to);
   return {
     giverId,
@@ -170,7 +188,7 @@ export async function planShoutout(
     body: {
       text: input.message,
       audience: {
-        type: input.space_id === undefined ? 'global' : 'spaces',
+        type,
         teams: [],
         spaces: input.space_id === undefined ? [] : [{ id: input.space_id }],
       },

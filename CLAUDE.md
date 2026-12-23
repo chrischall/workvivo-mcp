@@ -15,7 +15,7 @@ is behind SAML SSO and its public API needs an admin token.
   "optimise" the client onto it.
 - **One write: `workvivo_give_shoutout`** (`src/shoutout.ts`), confirm-gated. It goes
   through `client.postOnce`, which leaves at most once: no bridge retry, no 401/419
-  re-send, and a timeout or 5xx is `WorkvivoWriteUnknownError` ("may or may not have
+  re-send, and a timeout, 5xx or unreadable 2xx is `WorkvivoWriteUnknownError` ("may or may not have
   posted"), answered by looking for it in the recent kudos (id above the highest one
   seen before the POST). Never send a write through `postJson`, which re-sends. Never
   post a real shout-out to test it.

@@ -73,7 +73,8 @@ Workvivo is reached through your own signed-in browser tab, so it needs the **Co
   - `space` → `workvivo_get_space`
   - Comments on any of update, article, event or kudos → `workvivo_get_comments`.
 - **Thank someone publicly** → `workvivo_give_shoutout` (`to` names or ids, `message`
-  as Markdown, `space_id` if the account can't post to everyone). Show the user the
+  as Markdown; if the account can't post to everyone, `space_id` or
+  `audience: "followers"`, which reaches only the user's followers). Show the user the
   preview and wait for their yes. If a name is ambiguous, ask which person. If the
   result is unknown, check `workvivo_list_shoutouts`; don't post again.
 - **People** → `workvivo_search_people`, `workvivo_get_person`,

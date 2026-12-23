@@ -88,6 +88,50 @@ describe('preview', () => {
   });
 });
 
+describe('to followers', () => {
+  const FOLLOWERS = { ...ARGS, audience: 'followers' };
+  const withFollowers = (n: unknown) => world({ '/api/user': { ...ME, can_post_globally: false }, '/api/people/100': { ...ME, followers_count: n } }).routes;
+
+  it('previews how many people follow the user, and needs no right to post to everyone', async () => {
+    await start(withFollowers('7'));
+    const shown = JSON.stringify((await confirmPreview(h!.harness, TOOL, FOLLOWERS)).preview);
+    expect(shown).toContain('Your followers (7 people)');
+    expect(shown).not.toContain('Everyone');
+    expect(posts()).toEqual([]);
+  });
+
+  it('warns when nobody follows the user', async () => {
+    await start(withFollowers('0'));
+    expect(JSON.stringify((await confirmPreview(h!.harness, TOOL, FOLLOWERS)).preview)).toMatch(/nobody follows you/i);
+  });
+
+  it('claims no count when Workvivo gives none', async () => {
+    await start(withFollowers(undefined));
+    const shown = JSON.stringify((await confirmPreview(h!.harness, TOOL, FOLLOWERS)).preview);
+    expect(shown).toContain('Your followers');
+    expect(shown).not.toMatch(/nobody|\d+ (people|person)/i);
+  });
+
+  it('sends the followers audience and reads the shout-out back', async () => {
+    await start(withFollowers('7'));
+    const r = await callConfirmed(h!.harness, TOOL, FOLLOWERS);
+    expect(posts()).toHaveLength(1);
+    expect(sent().audience).toEqual({ type: 'followers', teams: [], spaces: [] });
+    expect(dataOf(r)).toMatchObject({ status: 'posted', verified: true, id: 6002 });
+  });
+
+  it('refuses a space and an audience together, and a token given for another audience', async () => {
+    await start(world({ '/api/people/100': { ...ME, followers_count: '7' } }).routes);
+    const call = (args: Rec) => h!.harness.client.callTool({ name: TOOL, arguments: args });
+    const both = await call({ ...FOLLOWERS, space_id: 30 });
+    expect(both.isError).toBe(true);
+    expect(textOf(both as never)).toContain('space_id');
+    const { confirmToken } = await confirmPreview(h!.harness, TOOL, FOLLOWERS);
+    expect(textOf((await call({ ...ARGS, confirmToken })) as never)).toContain('DRAFT_CHANGED');
+    expect(posts()).toEqual([]);
+  });
+});
+
 describe('confirming', () => {
   it('posts once, with the web form\'s body, then reads the shout-out back', async () => {
     await start(world().routes);
@@ -219,6 +263,7 @@ describe('who and where', () => {
       }).routes,
     );
     expect(t).toContain('space_id');
+    expect(t).toContain('followers');
     expect(t).toContain('Team Space');
     expect(t).not.toContain('Announcements');
   });
@@ -268,6 +313,23 @@ describe('when the POST does not answer cleanly', () => {
     await start(world({ '/api/posts': { status: 502, body: 'bad gateway' } }).routes);
     expect(textOf(await callConfirmed(h!.harness, TOOL, ARGS))).toMatch(/unknown/i);
     expect(posts()).toHaveLength(1);
+  });
+
+  it('a 2xx with a body that is not JSON is unknown, never a plain failure', async () => {
+    await start(world({ '/api/posts': { status: 200, body: '<html>ok</html>' } }).routes);
+    const t = textOf(await callConfirmed(h!.harness, TOOL, ARGS));
+    expect(posts()).toHaveLength(1);
+    expect(t).toMatch(/unknown/i);
+    expect(t).toContain('workvivo_list_shoutouts');
+  });
+
+  it('a 2xx with a body that is not JSON whose shout-out did land is found', async () => {
+    const w = world();
+    w.routes['/api/posts'] = (init: FetchInit) => { w.store(init); return { status: 200, body: '<html>ok</html>' }; };
+    await start(w.routes);
+    const r = await callConfirmed(h!.harness, TOOL, ARGS);
+    expect(posts()).toHaveLength(1);
+    expect(dataOf(r)).toMatchObject({ status: 'posted', verified: true, id: 6002 });
   });
 
   it.each([401, 419])('a %i on the POST is reported as not posted, and not re-sent', async (status) => {

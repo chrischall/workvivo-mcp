@@ -92,7 +92,8 @@ own Workvivo search history.
 will be thanked (with job titles), the exact text and who will see it, and the shout-out
 is posted only when you confirm that preview. A name that matches nobody, or more than one
 person, stops with a list to choose from. If your account can't post to everyone, pass a
-`space_id`. The post is sent once and never retried: if the bridge times out and the
+`space_id`, or `audience: "followers"` to reach only the people who follow you (the
+preview says how many that is). The post is sent once and never retried: if the bridge times out and the
 shout-out isn't among the recent ones, the result is reported as unknown, so check
 Workvivo before trying again. It can't edit or delete a shout-out.
 

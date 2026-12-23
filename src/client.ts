@@ -92,7 +92,7 @@ export class WorkvivoApiError extends McpToolError {
 
 /**
  * A write was sent but its outcome was never learned (a timeout, a dropped
- * bridge, a 5xx). It may have been applied, so it must not be repeated blindly.
+ * bridge, a 5xx, an unreadable 2xx). It may have been applied, so it must not be repeated blindly.
  */
 export class WorkvivoWriteUnknownError extends McpToolError {
   constructor(detail: string, opts: { cause?: unknown; status?: number } = {}) {
@@ -238,7 +238,8 @@ export class WorkvivoClient {
 
   /**
    * POST a WRITE to `/api/<path>`: the request leaves at most once. A timeout,
-   * a dropped bridge or a 5xx throws {@link WorkvivoWriteUnknownError}. A
+   * a dropped bridge, a 5xx or an unreadable 2xx throws
+   * {@link WorkvivoWriteUnknownError}. A
    * 401/419 is Workvivo's session check refusing the request before acting on
    * it: nothing was written, and it is still not re-sent here (the token is
    * dropped, so the next call reads a fresh one).
@@ -440,7 +441,16 @@ export class WorkvivoClient {
       }
       if (res.status < 200 || res.status >= 300) throw this.httpError(method, path, res);
       if (!res.body.trim()) return null as T;
-      return parseJsonBody<T>(res.body, { service: SERVICE, method, path, status: res.status });
+      try {
+        return parseJsonBody<T>(res.body, { service: SERVICE, method, path, status: res.status });
+      } catch (e) {
+        // A 2xx says the write was probably applied: never report it as a plain failure.
+        if (!once) throw e;
+        throw new WorkvivoWriteUnknownError(`${method} ${path} answered HTTP ${res.status} with an unreadable body`, {
+          cause: e,
+          status: res.status,
+        });
+      }
     }
   }
 
