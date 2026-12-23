@@ -4,12 +4,13 @@ import { bundleTools } from './bundle-tools.js';
 
 /**
  * Fleet annotation contract, read off the built bundle's tools/list.
- * workvivo-mcp never changes anything in Workvivo. Two tools are not
- * read-only only because they make the BROWSER save a linked document on this
- * machine (workvivo_get_document, and workvivo_digest_space with
- * include_documents) — additive and never overwriting, so destructiveHint
- * must be an explicit false. Any other non-read must be added to that list on
- * purpose (a write to Workvivo would also need a confirmWrite gate).
+ * Exactly one tool changes anything in Workvivo: workvivo_give_shoutout, which
+ * posts (additive, not idempotent) behind the confirmWrite gate. Two more are
+ * not read-only only because they make the BROWSER save a linked document on
+ * this machine (workvivo_get_document, and workvivo_digest_space with
+ * include_documents). None overwrites or deletes, so destructiveHint must be
+ * an explicit false. Any other non-read must be added to that list on purpose
+ * (a write to Workvivo also needs a confirmWrite gate).
  */
 let tools: ListedTool[];
 beforeAll(async () => {
@@ -18,7 +19,7 @@ beforeAll(async () => {
 
 describe('tool annotations', () => {
   it('covers the full surface (guards against a registrar being dropped)', () => {
-    expect(tools).toHaveLength(23);
+    expect(tools).toHaveLength(24);
   });
 
   it('meets the fleet annotation rules', () => {
@@ -29,9 +30,19 @@ describe('tool annotations', () => {
     expect(tools.filter((t) => t.annotations?.openWorldHint !== true).map((t) => t.name)).toEqual([]);
   });
 
-  it('has no writes — only the two local-download tools are non-reads, and both are additive', () => {
+  it('the only non-reads are the shout-out write and the two local-download tools, all additive', () => {
     const nonReads = tools.filter((t) => t.annotations?.readOnlyHint !== true);
-    expect(nonReads.map((t) => t.name).sort()).toEqual(['workvivo_digest_space', 'workvivo_get_document']);
-    expect(nonReads.map((t) => t.annotations?.destructiveHint)).toEqual([false, false]);
+    expect(nonReads.map((t) => t.name).sort()).toEqual([
+      'workvivo_digest_space',
+      'workvivo_get_document',
+      'workvivo_give_shoutout',
+    ]);
+    expect(nonReads.map((t) => t.annotations?.destructiveHint)).toEqual([false, false, false]);
+  });
+
+  it('gates the shout-out write on a confirmation, and marks it as not repeatable', () => {
+    const t = tools.find((x) => x.name === 'workvivo_give_shoutout');
+    expect(t?.annotations).toMatchObject({ readOnlyHint: false, idempotentHint: false });
+    expect(t?.inputSchema?.properties).toHaveProperty('confirmToken');
   });
 });

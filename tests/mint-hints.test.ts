@@ -17,6 +17,7 @@ const EXPECTED_INTENT: Record<string, string> = {
   workvivo_get_article: 'lookup',
   workvivo_get_post: 'lookup',
   workvivo_list_shoutouts: 'whats-new',
+  workvivo_give_shoutout: 'send',
   workvivo_get_comments: 'lookup',
   workvivo_list_events: 'whats-on',
   workvivo_get_event: 'lookup',

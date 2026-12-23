@@ -10,6 +10,7 @@
 // The token comes from the SPA shell, which is ~600 KB on every route, so it
 // is read ONCE per process (single-flight) and re-read only when a call comes
 // back 401/419 — a rotated session — before the call is retried exactly once.
+// A write (`postOnce`) is the exception: it is never sent twice, for any reason.
 // The `XSRF-TOKEN` cookie is NOT a substitute: sent as `X-XSRF-TOKEN` it is
 // refused (verified live), so there is no cheaper source.
 //
@@ -34,7 +35,7 @@ import {
   type DownloadPolicy,
 } from './download.js';
 import { stat } from 'node:fs/promises';
-import type { BridgeProbeResult, BridgeStatus, FetchResult, WorkvivoTransport } from './transport.js';
+import type { BridgeProbeResult, BridgeStatus, FetchInit, FetchResult, WorkvivoTransport } from './transport.js';
 
 /** Where a page lives: a space, or a global page collection ("page group"). */
 export type PageScope = { space_id: number } | { page_group_id: number };
@@ -86,6 +87,17 @@ export class WorkvivoApiError extends McpToolError {
   constructor(message: string, status: number, hint?: string) {
     super(message, { status, kind: 'http', ...(hint ? { hint } : {}) });
     this.name = 'WorkvivoApiError';
+  }
+}
+
+/**
+ * A write was sent but its outcome was never learned (a timeout, a dropped
+ * bridge, a 5xx). It may have been applied, so it must not be repeated blindly.
+ */
+export class WorkvivoWriteUnknownError extends McpToolError {
+  constructor(detail: string, opts: { cause?: unknown; status?: number } = {}) {
+    super(`The result is unknown: Workvivo may or may not have applied this (${detail}).`, { kind: 'unknown', ...opts });
+    this.name = 'WorkvivoWriteUnknownError';
   }
 }
 
@@ -218,9 +230,21 @@ export class WorkvivoClient {
     return this.call<T>('GET', withQuery(path, query));
   }
 
-  /** POST JSON to `/api/<path>` — used only for read-only endpoints (search). */
+  /** POST JSON to `/api/<path>` — ONLY for read-only endpoints (search): it is
+   *  re-sent after a timeout or a stale token. A write uses {@link postOnce}. */
   async postJson<T = unknown>(path: string, body: unknown): Promise<T> {
     return this.call<T>('POST', path, JSON.stringify(body));
+  }
+
+  /**
+   * POST a WRITE to `/api/<path>`: the request leaves at most once. A timeout,
+   * a dropped bridge or a 5xx throws {@link WorkvivoWriteUnknownError}. A
+   * 401/419 is Workvivo's session check refusing the request before acting on
+   * it: nothing was written, and it is still not re-sent here (the token is
+   * dropped, so the next call reads a fresh one).
+   */
+  async postOnce<T = unknown>(path: string, body: unknown): Promise<T> {
+    return this.call<T>('POST', path, JSON.stringify(body), true);
   }
 
   /** `https://<host>` — the base every relative Workvivo link resolves against. */
@@ -375,13 +399,13 @@ export class WorkvivoClient {
     return this.tokenInFlight;
   }
 
-  private async call<T>(method: 'GET' | 'POST', apiPath: string, body?: string): Promise<T> {
+  private async call<T>(method: 'GET' | 'POST', apiPath: string, body?: string, once = false): Promise<T> {
     const host = this.host;
     const rel = apiPath.replace(/^\/+/, '').replace(/^api\//, '');
     const path = `/api/${rel}`;
     for (let attempt = 1; ; attempt++) {
       const token = await this.csrf();
-      const res = await this.transport.fetch({
+      const init: FetchInit = {
         path,
         method,
         headers: {
@@ -390,16 +414,29 @@ export class WorkvivoClient {
           'X-CSRF-Token': token,
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
-        ...(body !== undefined ? { body, retryOnTimeout: true } : {}),
-      });
+        ...(body !== undefined ? { body, retryOnTimeout: !once } : {}),
+      };
+      let res: FetchResult;
+      try {
+        res = await this.transport.fetch(init);
+      } catch (e) {
+        if (!once) throw e;
+        throw new WorkvivoWriteUnknownError(truncateErrorMessage(messageOf(e), 300), { cause: e });
+      }
       if (this.isSignInBounce(res)) {
         this.token = undefined;
         throw new WorkvivoSessionError(host, 'redirected to sign-in');
       }
       if (res.status === 401 || res.status === 419) {
         this.token = undefined;
+        if (once) {
+          throw new WorkvivoSessionError(host, `${method} ${path} was refused with ${res.status}, so it was not posted`);
+        }
         if (attempt === 1) continue;
         throw new WorkvivoSessionError(host, `${method} ${path} answered ${res.status} with a fresh token`);
+      }
+      if (once && res.status >= 500) {
+        throw new WorkvivoWriteUnknownError(`${method} ${path} answered HTTP ${res.status}`, { status: res.status });
       }
       if (res.status < 200 || res.status >= 300) throw this.httpError(method, path, res);
       if (!res.body.trim()) return null as T;
@@ -420,7 +457,9 @@ export class WorkvivoClient {
       return new WorkvivoApiError(
         `Workvivo refused ${method} ${path} (403)${said}`,
         403,
-        'Your Workvivo account is not permitted to read this — e.g. a space\'s member list is visible only to its owners.',
+        method === 'POST'
+          ? 'Your Workvivo account is not permitted to do this.'
+          : 'Your Workvivo account is not permitted to read this — e.g. a space\'s member list is visible only to its owners.',
       );
     }
     if (res.status === 404) {

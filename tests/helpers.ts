@@ -10,6 +10,7 @@ import { registerHealthcheckTools } from '../src/tools/healthcheck.js';
 import { registerFeedTools } from '../src/tools/feed.js';
 import { registerNewsTools } from '../src/tools/news.js';
 import { registerPostTools } from '../src/tools/posts.js';
+import { registerShoutoutTools } from '../src/tools/shoutouts.js';
 import { registerEventTools } from '../src/tools/events.js';
 import { registerPeopleTools } from '../src/tools/people.js';
 import { registerSpaceTools } from '../src/tools/spaces.js';
@@ -125,6 +126,7 @@ export const ALL_REGISTRARS = [
   registerFeedTools,
   registerNewsTools,
   registerPostTools,
+  registerShoutoutTools,
   registerEventTools,
   registerPeopleTools,
   registerSpaceTools,

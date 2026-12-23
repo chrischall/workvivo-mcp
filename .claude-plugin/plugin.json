@@ -2,7 +2,7 @@
   "name": "workvivo-mcp",
   "displayName": "Workvivo",
   "version": "0.6.1",
-  "description": "Read-only Workvivo for Claude — feed, news, events, people, spaces and search through your signed-in session",
+  "description": "Workvivo for Claude — feed, news, events, people, spaces, search and shout-outs through your signed-in session",
   "author": {
     "name": "Chris Hall",
     "email": "chris.c.hall@gmail.com"

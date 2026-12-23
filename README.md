@@ -1,8 +1,9 @@
 # workvivo-mcp
 
-Read-only [Workvivo](https://www.workvivo.com/) MCP server for Claude. It covers your
+[Workvivo](https://www.workvivo.com/) MCP server for Claude. It covers your
 company's activity feed, news articles, posts and shoutouts with their comments,
-events, the people directory, spaces, notifications and full-text search.
+events, the people directory, spaces, notifications and full-text search. It can also
+post a shout-out, once you confirm it; everything else is read-only.
 
 > This project was developed and is maintained by AI (Claude Code). Use at your own discretion.
 
@@ -13,8 +14,9 @@ admin-issued token. This server therefore makes no requests of its own. Every re
 runs in **your already-signed-in Workvivo browser tab**, relayed by the
 [ContextMint Bridge](https://github.com/nullnet-app/contextmint-bridge) extension over
 the fetchproxy bridge (`127.0.0.1:37149`). Each request is a same-origin fetch in your
-tab, with your session and your permissions. The server reads; it never posts, likes,
-comments, RSVPs or marks anything read.
+tab, with your session and your permissions. The one thing it can
+change is posting a shout-out, which you confirm first. It never likes, comments, RSVPs or
+marks anything read.
 
 ## Setup
 
@@ -48,12 +50,13 @@ comments, RSVPs or marks anything read.
 
 ## Tools
 
-| Tool | What it reads |
+| Tool | What it does |
 |---|---|
 | `workvivo_healthcheck` | Bridge, extension pairing and Workvivo sign-in, end to end |
 | `workvivo_get_feed` | Home feed, a space's feed, or a person's posts |
 | `workvivo_list_news` / `workvivo_get_article` | News articles; one article with its body as text, or as Markdown with `body_format: "markdown"` |
 | `workvivo_get_post` / `workvivo_list_shoutouts` | A post or shoutout; recent shoutouts |
+| `workvivo_give_shoutout` | **Posts** a shout-out to one or more colleagues, after you confirm a preview |
 | `workvivo_get_comments` | Comments on a post, article, event or shoutout, with names |
 | `workvivo_get_question` | A Q&A question with its answers, votes and the accepted answer |
 | `workvivo_list_events` / `workvivo_get_event` | Upcoming events (UTC times, RSVP state), optionally only those starting between `start` and `end`; one event |
@@ -84,6 +87,14 @@ with the latest.
 
 Note that `workvivo_search` adds the query to your
 own Workvivo search history.
+
+**Shout-outs** (`workvivo_give_shoutout`): the first call posts nothing. It shows who
+will be thanked (with job titles), the exact text and who will see it, and the shout-out
+is posted only when you confirm that preview. A name that matches nobody, or more than one
+person, stops with a list to choose from. If your account can't post to everyone, pass a
+`space_id`. The post is sent once and never retried: if the bridge times out and the
+shout-out isn't among the recent ones, the result is reported as unknown, so check
+Workvivo before trying again. It can't edit or delete a shout-out.
 
 **Documents** (`workvivo_get_document`, and `workvivo_digest_space` with
 `include_documents`): Workvivo's document links redirect to a short-lived signed URL

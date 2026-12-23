@@ -2,8 +2,8 @@ version: 1
 name: Workvivo
 slug: workvivo
 summary: >-
-  Read-only Workvivo access for Claude — your company feed, news, events,
-  people directory, spaces and search through your signed-in session
+  Workvivo for Claude — your company feed, news, events, people directory,
+  spaces and search, plus giving shout-outs, through your signed-in session
 examples:
   - prompt: What's new on Workvivo today? Summarize the top posts and news in my feed.
     note: Reads the home feed with workvivo_get_feed.

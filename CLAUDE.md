@@ -1,6 +1,7 @@
 # CLAUDE.md — workvivo-mcp
 
-Read-only MCP server for Workvivo, fetchproxy archetype (full bridge). Every
+MCP server for Workvivo (reads, plus one confirm-gated write), fetchproxy archetype
+(full bridge). Every
 request rides the user's signed-in `<org>.workvivo.<tld>` tab, because Workvivo
 is behind SAML SSO and its public API needs an admin token.
 
@@ -8,15 +9,22 @@ is behind SAML SSO and its public API needs an admin token.
 
 - **CSRF handshake.** `/api/*` needs `X-CSRF-Token` (from `<meta name="csrf_token">`
   in the ~600 KB SPA shell) and `X-Requested-With`, on GETs too. `src/client.ts`
-  reads it once (single-flight), re-reads on 401/419, and retries exactly once.
+  reads it once (single-flight), re-reads on 401/419, and retries exactly once
+  (reads only: `postOnce` never re-sends).
   The `XSRF-TOKEN` cookie is not a substitute; this was verified, so don't
   "optimise" the client onto it.
-- **Read-only by design.** There are no write tools. `workvivo_search` is a POST
-  but read-only, and is sent with `retryOnTimeout: true`.
+- **One write: `workvivo_give_shoutout`** (`src/shoutout.ts`), confirm-gated. It goes
+  through `client.postOnce`, which leaves at most once: no bridge retry, no 401/419
+  re-send, and a timeout or 5xx is `WorkvivoWriteUnknownError` ("may or may not have
+  posted"), answered by looking for it in the recent kudos (id above the highest one
+  seen before the POST). Never send a write through `postJson`, which re-sends. Never
+  post a real shout-out to test it.
+- **Everything else is read-only.** `workvivo_search` is a POST but read-only, and is
+  sent with `retryOnTimeout: true`.
   `workvivo_api_get` refuses action-named path segments, because Workvivo has
-  state-changing GETs (`update-last-visited`, `export`, `download`). Adding a
-  write means a confirm-gated tool and updating `tests/tool-annotations.test.ts`
-  on purpose.
+  state-changing GETs (`update-last-visited`, `export`, `download`). Adding
+  another write means a confirm-gated tool on `postOnce` and updating
+  `tests/tool-annotations.test.ts` on purpose.
 - **Redaction on every rung.** `redactSensitive` (src/project.ts) runs on both
   `compact` and `full`, because events carry `zoom_webinar_password` and `user`
   carries realtime/analytics tokens. Compact projections are allowlists, so

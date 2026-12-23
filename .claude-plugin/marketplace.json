@@ -6,7 +6,7 @@
     "email": "chris.c.hall@gmail.com"
   },
   "metadata": {
-    "description": "Read-only MCP server for Workvivo — your company feed, news, events, people directory, spaces and search. Routes through the user's signed-in Workvivo tab via the ContextMint Bridge browser extension, reusing their existing SSO-authenticated session.",
+    "description": "MCP server for Workvivo — your company feed, news, events, people directory, spaces and search, plus confirm-first shout-outs. Routes through the user's signed-in Workvivo tab via the ContextMint Bridge browser extension, reusing their existing SSO-authenticated session.",
     "version": "0.6.1"
   },
   "plugins": [
@@ -14,7 +14,7 @@
       "name": "workvivo-mcp",
       "displayName": "Workvivo",
       "source": "./",
-      "description": "Read-only Workvivo for Claude — feed, news, events, people, spaces and search through your signed-in session",
+      "description": "Workvivo for Claude — feed, news, events, people, spaces, search and shout-outs through your signed-in session",
       "version": "0.6.1",
       "author": {
         "name": "Chris Hall"
