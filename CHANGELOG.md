@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.1](https://github.com/chrischall/workvivo-mcp/compare/v0.6.0...v0.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#39](https://github.com/chrischall/workvivo-mcp/issues/39)) ([a38fad5](https://github.com/chrischall/workvivo-mcp/commit/a38fad5133077abc683a4b027bdc323787e5323b))
+* **deps:** Bump the production-dependencies group with 4 updates ([#35](https://github.com/chrischall/workvivo-mcp/issues/35)) ([3bda120](https://github.com/chrischall/workvivo-mcp/commit/3bda120d79f51d41f8eeaafb1f256e0c6e95da21))
+
+
+### Documentation
+
+* **skills:** regenerate the setup section(s) of SKILL.md ([#37](https://github.com/chrischall/workvivo-mcp/issues/37)) ([a6ab339](https://github.com/chrischall/workvivo-mcp/commit/a6ab3392cc4e05cedd7e5af7f4d21057d1961b67))
+
 ## [0.6.0](https://github.com/chrischall/workvivo-mcp/compare/v0.5.0...v0.6.0) (2026-12-18)
 
 
